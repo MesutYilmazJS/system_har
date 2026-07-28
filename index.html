@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevTools HAR Dosyası Performans Analizörü</title>
+    <meta name="description" content="Google Chrome, Edge ve Firefox DevTools .har uzantılı ağ trafiği dosyalarını %100 tarayıcıda analiz eden istemci tarafı performans görselleştirme aracı.">
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-full flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Background Decorative Glows -->
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-indigo-600/10 via-purple-600/5 to-transparent blur-3xl pointer-events-none -z-10"></div>
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white shadow-lg shadow-indigo-500/25">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white tracking-tight flex items-center gap-2">
+                        HAR Analyzer
+                        <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Client-Side</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">DevTools Network Performance Insights</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3 text-xs text-slate-400">
+                <button id="exportJsonBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-200 transition-all flex items-center space-x-1.5">
+                    <span>📥</span>
+                    <span>JSON İndir</span>
+                </button>
+                <button id="exportPdfBtn" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-semibold text-indigo-300 transition-all flex items-center space-x-1.5">
+                    <span>🖨️</span>
+                    <span>PDF Raporu</span>
+                </button>
+
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    %100 Güvenli & Sunucusuz
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container: Sidebar + Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- LEFT COLUMN (Col 4): UNIFIED SINGLE SIDEBAR PANEL -->
+            <aside class="lg:col-span-4">
+                
+                <div class="p-5 sm:p-6 rounded-3xl bg-slate-900/70 border border-slate-800/90 backdrop-blur-xl shadow-2xl space-y-5 sticky top-20">
+                    
+                    <button id="openGuideModalBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium transition-colors flex items-center space-x-1.5">
+                    <span>❓</span>
+                    <span>HAR Nasıl İndirilir?</span>
+                </button>
+
+                    <!-- ITEM 1: FILE UPLOADER AREA -->
+                    <div class="space-y-3 pb-4 border-b border-slate-800/80">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-white tracking-tight flex items-center space-x-2">
+                                <span>📁</span>
+                                <span>.har Dosyası Yükle</span>
+                            </h2>
+                            <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">v1.2</span>
+                        </div>
+
+                        <!-- Dropzone Area -->
+                        <div id="dropzone" class="relative group cursor-pointer border-2 border-dashed border-slate-700/80 hover:border-indigo-500/80 rounded-2xl bg-slate-950/60 hover:bg-slate-950/90 p-4 text-center transition-all duration-300">
+                            <input type="file" id="harFileInput" accept=".har,.json" class="hidden">
+                            
+                            <div class="flex flex-col items-center justify-center space-y-2">
+                                <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 group-hover:scale-105 transition-transform">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                    </svg>
+                                </div>
+                                <p class="text-xs font-semibold text-white">.har dosyanızı buraya bırakın</p>
+                                <button type="button" id="selectFileBtn" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition-all">
+                                    Dosya Seç
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Primary File Status Container -->
+                        <div id="statusContainer" class="hidden transition-all duration-300"></div>
+                    </div>
+                        <!-- ITEM 3: COMPARE A/B TESTING -->
+                    <div class="space-y-2 pb-4 border-b border-slate-800/80">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">A/B Karşılaştırma</span>
+                            <button id="compareToggleBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all">
+                                ⚖️ Mod Değiştir
+                            </button>
+                        </div>
+
+                        <div id="compareDropzone" class="hidden border-2 border-dashed border-purple-500/40 rounded-2xl bg-purple-950/20 p-3 text-center cursor-pointer hover:bg-purple-950/40 transition-all">
+                            <input type="file" id="compareFileInput" accept=".har,.json" class="hidden">
+                            <p class="text-xs font-medium text-purple-300">İkinci (.har) dosyasını yükleyin</p>
+                        </div>
+                        <div id="compareStatusContainer" class="hidden"></div>
+                    </div>
+  <!-- ITEM 4: NAVIGATION MENU LINKS -->
+                    <div class="space-y-1 pb-4 border-b border-slate-800/80">
+                        <div class="flex items-center justify-between pb-1">
+                            <span class="text-[11px] font-extrabold text-indigo-400 uppercase tracking-wider flex items-center gap-1">
+                                <span>📍</span>
+                                <span>ANALİZ MENÜSÜ</span>
+                            </span>
+                            <span class="text-[9px] bg-indigo-500/10 text-indigo-400 px-1.5 py-0.5 rounded font-bold">9 Araç</span>
+                        </div>
+                        
+                        <button id="navOverview" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md border-l-4 border-indigo-400 transition-all">
+                            <div class="flex items-center space-x-2.5">
+                                <span>📊</span>
+                                <span>Genel Bakış (Overview)</span>
+                            </div>
+                            <span class="text-slate-300 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navWaterfall" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>🌊</span>
+                                <span>Ağ Şelalesi (Waterfall)</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navWarnings" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>⚠️</span>
+                                <span>Performans Uyarıları</span>
+                            </div>
+                            <span id="navWarningsBadge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">0</span>
+                        </button>
+
+                        <button id="navSavings" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>💡</span>
+                                <span>Optimizasyon & Tasarruf</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navTimings" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>🚀</span>
+                                <span>Sayfa Zamanlamaları</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navSecurity" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>🔒</span>
+                                <span>Güvenlik & HTTPS Audit</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navMobile" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>📱</span>
+                                <span>Mobil 3G/4G Simülatörü</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navDomains" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>🌐</span>
+                                <span>Domain & 3. Taraf Analizi</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+
+                        <button id="navRequests" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-950 transition-all border-l-4 border-transparent">
+                            <div class="flex items-center space-x-2.5">
+                                <span>📋</span>
+                                <span>İstek Listesi & Filtreler</span>
+                            </div>
+                            <span class="text-slate-600 font-bold">&rsaquo;</span>
+                        </button>
+                    </div>
+                    <!-- ITEM 2: PRESET SAMPLE LIBRARY -->
+                    <div class="space-y-2 pb-4 border-b border-slate-800/80">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">📚 Örnek Veri Kütüphanesi</span>
+                        <div class="grid grid-cols-1 gap-1 text-xs">
+                            <button id="presetDefaultBtn" class="w-full text-left px-3 py-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 flex items-center justify-between transition-colors border border-slate-800/60">
+                                <span>🚀 Standart Web Sitesi</span>
+                                <span class="text-[10px] text-slate-500">Örnek</span>
+                            </button>
+                            <button id="presetEcommerceBtn" class="w-full text-left px-3 py-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 flex items-center justify-between transition-colors border border-slate-800/60">
+                                <span>🛒 Yavaş E-Ticaret Sitesi</span>
+                                <span class="text-[10px] text-slate-500">Görsel/API</span>
+                            </button>
+                            <button id="presetNewsBtn" class="w-full text-left px-3 py-2 rounded-xl bg-slate-950/60 hover:bg-slate-800 text-slate-300 flex items-center justify-between transition-colors border border-slate-800/60">
+                                <span>📰 Haber & Medya Sitesi</span>
+                                <span class="text-[10px] text-slate-500">3rd-Party</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </aside>
+
+            <!-- RIGHT COLUMN (Col 8): DASHBOARD VIEWS -->
+            <section class="lg:col-span-8 space-y-6">
+                
+                <!-- Main Dashboard Container -->
+                <div id="dashboardArea" class="hidden space-y-6">
+                    
+                    <!-- Compare Banner -->
+                    <div id="compareBanner" class="hidden"></div>
+
+                    <!-- Score & Quick Stats Bar -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div id="scoreContainer" class="md:col-span-1"></div>
+                        <div id="summaryCardsContainer" class="md:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                    </div>
+
+                    <!-- VIEW 1: OVERVIEW -->
+                    <div id="viewOverview" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="p-5 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-3 shadow-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-white tracking-tight">İçerik Dağılımı</h3>
+                                        <p class="text-[11px] text-slate-400">Aktarılan veri payı</p>
+                                    </div>
+                                    <div class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+                                    </div>
+                                </div>
+                                <div class="relative h-60 w-full flex items-center justify-center">
+                                    <canvas id="contentTypeChart"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="p-5 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-3 shadow-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-white tracking-tight">Yanıt Süreleri</h3>
+                                        <p class="text-[11px] text-slate-400">Gecikme aralıkları (ms)</p>
+                                    </div>
+                                    <div class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                                    </div>
+                                </div>
+                                <div class="relative h-60 w-full">
+                                    <canvas id="responseTimeChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-bold text-white tracking-tight">En Yavaş İstekler (Top 10 Slowest)</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Yükleme süresi en uzun süren kaynaklar</p>
+                                </div>
+                                <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </div>
+                            </div>
+                            <div id="topSlowestContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 2: WATERFALL -->
+                    <div id="viewWaterfall" class="hidden space-y-6">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-bold text-white tracking-tight">Ağ Şelalesi (Network Waterfall Timeline)</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">İsteklerin zaman çizelgesi ve paralel yükleme akışı</p>
+                                </div>
+                            </div>
+                            <div id="waterfallContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 3: WARNINGS -->
+                    <div id="viewWarnings" class="hidden space-y-4">
+                        <div id="warningsListContainer" class="space-y-4"></div>
+                    </div>
+
+                    <!-- VIEW 4: OPTIMIZATION SAVINGS -->
+                    <div id="viewSavings" class="hidden space-y-6">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <h3 class="text-base font-bold text-white tracking-tight">Optimizasyon & Tasarruf Hesaplayıcı</h3>
+                            <div id="savingsContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 5: PAGE TIMINGS -->
+                    <div id="viewTimings" class="hidden space-y-6">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <h3 class="text-base font-bold text-white tracking-tight">Sayfa Zamanlamaları & Aşama Süreleri</h3>
+                            <div id="timingsContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 6: SECURITY AUDIT -->
+                    <div id="viewSecurity" class="hidden space-y-6">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <h3 class="text-base font-bold text-white tracking-tight">Güvenlik & HTTPS Denetimi</h3>
+                            <div id="securityContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 7: MOBILE THROTTLING SIMULATOR -->
+                    <div id="viewMobile" class="hidden space-y-6">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <h3 class="text-base font-bold text-white tracking-tight">Mobil 3G / 4G Yavaş Ağ Simülatörü</h3>
+                            <p class="text-xs text-slate-400">Sayfanın farklı hücresel ağ şartlarındaki tahmini yüklenme süresi</p>
+                            <div class="relative h-64 w-full">
+                                <canvas id="mobileChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 8: DOMAINS -->
+                    <div id="viewDomains" class="hidden space-y-6">
+                        <div id="domainStatsContainer"></div>
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <h3 class="text-base font-bold text-white tracking-tight">3. Taraf Domain Dağılımı</h3>
+                            <div class="relative h-64 w-full">
+                                <canvas id="domainChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 9: REQUESTS TABLE -->
+                    <div id="viewRequests" class="hidden space-y-4">
+                        <div class="p-6 rounded-3xl bg-slate-900/60 border border-slate-800 backdrop-blur-xl space-y-4 shadow-xl">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-bold text-white tracking-tight">Detaylı Ağ İstekleri</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">İncelemek istediğiniz satıra tıklayın</p>
+                                </div>
+                                <input type="text" id="requestSearchInput" placeholder="Kaynak veya metot ara..." class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors w-full md:w-64">
+                            </div>
+
+                            <div id="categoryFilterPills" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                                <button data-category="all" class="px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-md">Tümü</button>
+                                <button data-category="js" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800">JavaScript</button>
+                                <button data-category="css" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800">CSS</button>
+                                <button data-category="image" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800">Resimler</button>
+                                <button data-category="xhr" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800">XHR / API</button>
+                            </div>
+
+                            <div class="overflow-x-auto max-h-[500px]">
+                                <table class="w-full text-left border-collapse">
+                                    <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Metot</th>
+                                            <th class="py-2.5 px-3">Kaynak</th>
+                                            <th class="py-2.5 px-3">Durum</th>
+                                            <th class="py-2.5 px-3">Tür</th>
+                                            <th class="py-2.5 px-3">Boyut</th>
+                                            <th class="py-2.5 px-3">Süre</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="requestsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- REQUEST DETAILS INSPECTOR MODAL -->
+    <div id="requestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between">
+                <div>
+                    <h3 id="requestModalTitle" class="text-base font-bold text-white truncate max-w-md">İstek Detayı</h3>
+                    <p id="requestModalUrl" class="text-xs font-mono text-slate-400 truncate max-w-md mt-0.5"></p>
+                </div>
+                <button id="closeRequestModalBtn" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="requestModalContent" class="flex-1 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- HAR EXPORT GUIDE MODAL -->
+    <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                    <span>❓</span>
+                    <span>HAR Dosyası Nasıl İndirilir?</span>
+                </h3>
+                <button id="closeGuideModalBtn" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+                <div class="flex items-start space-x-3 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                    <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <strong class="text-white block font-semibold">Geliştirici Araçlarını Açın</strong>
+                        <p class="text-slate-400 mt-0.5">Tarayıcınızda (Chrome, Edge, Firefox) Klavyeden <code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono">F12</code> veya <code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono">Ctrl + Shift + I</code> (Mac: <code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono">Cmd + Option + I</code>) tuşlarına basın.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                    <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">2</span>
+                    <div>
+                        <strong class="text-white block font-semibold">Network (Ağ) Sekmesine Gelin</strong>
+                        <p class="text-slate-400 mt-0.5">Üstteki <strong class="text-slate-200">Network</strong> sekmesini seçin ve sayfayı yenileyin (<code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono">F5</code>).</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                    <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">3</span>
+                    <div>
+                        <strong class="text-white block font-semibold">HAR Dosyasını Dışa Aktarın</strong>
+                        <p class="text-slate-400 mt-0.5">Ağ listesindeki aşağı ok simgesine (<strong class="text-slate-200">Export HAR...</strong>) tıklayın veya listede sağ tıklayıp <strong class="text-slate-200">"Save all as HAR with content"</strong> seçeneğini seçin.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 text-center">
+                <button onclick="document.getElementById('guideModal').classList.add('hidden')" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md transition-all">
+                    Anladım, Kapat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+            DevTools HAR Performance Analyzer &bull; 100% Client-Side
+        </div>
+    </footer>
+
+    <!-- Application Scripts -->
+    <script src="js/HarParser.js"></script>
+    <script src="js/PerformanceAnalyzer.js"></script>
+    <script src="js/ReportExporter.js"></script>
+    <script src="js/ChartManager.js"></script>
+    <script src="js/UIController.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
