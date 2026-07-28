@@ -122,10 +122,10 @@
                 <div class="flex items-center space-x-1 bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-xl shadow-sm">
                     <span class="text-xs">🎨</span>
                     <select id="themeSelector" class="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-[11px] py-0.5">
-                        <option value="default" class="bg-slate-900 text-slate-200">🌌 Orijinal Dark</option>
-                        <option value="light" class="bg-slate-900 text-slate-200">☀️ Açık Tema</option>
-                        <option value="purple" class="bg-slate-900 text-purple-300">🔮 Mor Düşler</option>
-                        <option value="midnight" class="bg-slate-900 text-orange-200">🌙 Gece Yarısı</option>
+                        <option value="default" class="bg-slate-900 text-slate-200">Dark</option>
+                        <option value="light" class="bg-slate-900 text-slate-200">Light</option>
+                        <option value="purple" class="bg-slate-900 text-purple-300">Lavender</option>
+                        <option value="midnight" class="bg-slate-900 text-amber-200">Midnight</option>
                     </select>
                 </div>
 
@@ -144,10 +144,6 @@
                     <span>PDF Raporu</span>
                 </button>
 
-                <button id="openGuideModalBtn" class="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium transition-colors flex items-center space-x-1">
-                    <span>❓</span>
-                    <span>Rehber</span>
-                </button>
             </div>
         </div>
     </header>
@@ -161,7 +157,10 @@
             <aside class="lg:col-span-4">
                 
                 <div class="p-5 sm:p-6 rounded-3xl bg-slate-900/70 border border-slate-800/90 backdrop-blur-xl shadow-2xl space-y-5 sticky top-20">
-                    
+                    <button id="openGuideModalBtn" class="space-y-3 pb-4 w-full bg-slate-800 border border-slate-800 text-slate-300 font-medium transition-colors flex items-center space-x-1">
+                        <span>❓</span>
+                        <span>Rehber</span>
+                    </button>
                     <!-- ITEM 1: FILE UPLOADER AREA -->
                     <div class="space-y-3 pb-4 border-b border-slate-800/80">
                         <div class="flex items-center justify-between">
