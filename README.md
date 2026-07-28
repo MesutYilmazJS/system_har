@@ -6,6 +6,9 @@
 ![Zero Backend](https://img.shields.io/badge/Backend-None-blue)
 ![Vanilla JS OOP](https://img.shields.io/badge/Code-Vanilla%20JS%20OOP-amber)
 ![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS-06b6d4)
+![Live Demo](https://img.shields.io/badge/DEMO-Live%20Web%20App-purple)
+
+🌐 **DEMO**: [https://MesutYilmazJS.github.io/system_har/](https://MesutYilmazJS.github.io/system_har/)
 
 Google Chrome, Microsoft Edge veya Mozilla Firefox tarayıcılarının **DevTools (Network)** sekmesinden indirilen `.har` (HTTP Archive) dosyalarını hiçbir sunucuya yüklemeden, tamamen tarayıcı içinde asenkron olarak analiz eden, performans hatalarını ve optimizasyon fırsatlarını görselleştiren gelişmiş bir web uygulamasıdır.
 
