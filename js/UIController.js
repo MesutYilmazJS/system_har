@@ -1,7 +1,7 @@
 /**
  * UIController
  * Manages Sidebar Menu navigation, HAR File dropzone, Preset Library, Guide Modal,
- * Compare Mode (A/B testing), 9 Dashboard views, Request Details Inspector Modal, Report export actions.
+ * Icon-only Theme Switcher, Compare Mode (A/B testing), 9 Dashboard views, Request Details Inspector Modal, Report export actions.
  */
 class UIController {
     /**
@@ -24,6 +24,7 @@ class UIController {
 
         this.#bindDomElements();
         this.#initEvents();
+        this.#initTheme();
     }
 
     #bindDomElements() {
@@ -136,6 +137,15 @@ class UIController {
             });
         }
 
+        // Theme Switcher Buttons (Icon Only)
+        document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const theme = btn.dataset.themeBtn;
+                this.setTheme(theme);
+                this.updateThemeButtonsUI(theme);
+            });
+        });
+
         // Presets click listeners
         this.presetDefaultBtn?.addEventListener('click', () => this.loadPreset('sample.har', 'Standart Web Sitesi'));
         this.presetEcommerceBtn?.addEventListener('click', () => this.loadPreset('samples/ecommerce.har', 'E-Ticaret Sitesi'));
@@ -215,8 +225,37 @@ class UIController {
     }
 
     /**
-     * Loads a preset sample HAR file from path.
+     * Initializes theme from localStorage or default.
      */
+    #initTheme() {
+        const savedTheme = localStorage.getItem('har_theme') || 'default';
+        this.setTheme(savedTheme);
+        this.updateThemeButtonsUI(savedTheme);
+    }
+
+    /**
+     * Set active palette theme.
+     * @param {'default'|'light'|'purple'|'midnight'} themeName 
+     */
+    setTheme(themeName) {
+        if (themeName === 'default') {
+            delete document.documentElement.dataset.theme;
+        } else {
+            document.documentElement.dataset.theme = themeName;
+        }
+        localStorage.setItem('har_theme', themeName);
+    }
+
+    updateThemeButtonsUI(activeTheme) {
+        document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+            if (btn.dataset.themeBtn === activeTheme) {
+                btn.classList.add('bg-slate-800', 'ring-2', 'ring-indigo-500/50');
+            } else {
+                btn.classList.remove('bg-slate-800', 'ring-2', 'ring-indigo-500/50');
+            }
+        });
+    }
+
     async loadPreset(presetUrl, name) {
         this.showLoading(`"${name}" örnek verisi yükleniyor...`);
         try {
